@@ -116,14 +116,43 @@ fi
 # By default Moodle blocks curl to 172.16.0.0/12 (Docker network range)
 # and only allows ports 443 and 80. We unblock Docker IPs and add port 8000
 # so the plugin can reach the Vektra API on the internal Docker network.
+#
+# These values are written on EVERY container start, so changes made in the
+# Moodle admin UI do not survive a restart. To use other values (for example a
+# Vektra API on host.docker.internal:8443, which needs port 8443 allowed and
+# 192.168.0.0/16 unblocked on Docker Desktop), set them in the environment as
+# comma-separated lists; unset or empty keeps the defaults below:
+#   MOODLE_CURL_ALLOWED_PORTS   e.g. "443,80,8000,8443"
+#   MOODLE_CURL_BLOCKED_HOSTS   e.g. "127.0.0.0/8,10.0.0.0/8,0.0.0.0,localhost,169.254.169.254,0000::1"
+# An invalid port list is ignored with a warning and the default ports are used.
 if [ -f /var/www/html/config.php ]; then
-    php -r "
-        define('CLI_SCRIPT', true);
-        require('/var/www/html/config.php');
-        set_config('curlsecurityallowedport', \"443\n80\n8000\");
-        \$blocked = \"127.0.0.0/8\n192.168.0.0/16\n10.0.0.0/8\n0.0.0.0\nlocalhost\n169.254.169.254\n0000::1\";
-        set_config('curlsecurityblockedhosts', \$blocked);
-    " 2>/dev/null && echo "HTTP security configured for Docker integration." || true
+    php -r '
+        define("CLI_SCRIPT", true);
+        require("/var/www/html/config.php");
+        $list = function (string $name): array {
+            $raw = (string) getenv($name);
+            return array_values(array_filter(array_map("trim", explode(",", $raw)), "strlen"));
+        };
+        $ports = $list("MOODLE_CURL_ALLOWED_PORTS");
+        foreach ($ports as $port) {
+            if (!ctype_digit($port) || (int) $port < 1 || (int) $port > 65535) {
+                echo "WARNING: MOODLE_CURL_ALLOWED_PORTS has an invalid port ($port): using the defaults.\n";
+                $ports = [];
+                break;
+            }
+        }
+        $blocked = $list("MOODLE_CURL_BLOCKED_HOSTS");
+        if (!$ports) {
+            $ports = ["443", "80", "8000"];
+        }
+        if (!$blocked) {
+            $blocked = ["127.0.0.0/8", "192.168.0.0/16", "10.0.0.0/8", "0.0.0.0", "localhost",
+                "169.254.169.254", "0000::1"];
+        }
+        set_config("curlsecurityallowedport", implode("\n", $ports));
+        set_config("curlsecurityblockedhosts", implode("\n", $blocked));
+        echo "Allowed ports: " . implode(",", $ports) . "\n";
+    ' 2>/dev/null && echo "HTTP security configured for Docker integration." || true
 fi
 
 # Ensure n8n WS token exists in Moodle DB.
