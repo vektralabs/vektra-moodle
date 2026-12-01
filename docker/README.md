@@ -31,6 +31,26 @@ docker exec vektra-moodle curl -sf http://vektra-stack-vektra-1:8000/health
 
 This connection is lost when containers are recreated. Re-run after `docker compose down/up`.
 
+### Curl security
+
+On every start the container entrypoint writes Moodle's curl security settings:
+allowed ports `443`, `80` and `8000`, and blocked hosts that include
+`192.168.0.0/16` and `10.0.0.0/8`. Changes made in the Moodle admin UI are
+therefore lost on restart. To keep other values, set them in the environment
+(in `.env`, or exported in the shell before `make moodleNN-up` for the
+assessment bot environments, whose `env.NN` files are tracked) as
+comma-separated lists:
+
+```bash
+# Example: Vektra API on https://host.docker.internal:8443 with Docker Desktop
+MOODLE_CURL_ALLOWED_PORTS=443,80,8000,8443
+MOODLE_CURL_BLOCKED_HOSTS=127.0.0.0/8,10.0.0.0/8,0.0.0.0,localhost,169.254.169.254,0000::1
+```
+
+Unset or empty variables keep the defaults. An invalid port list is ignored
+with a warning in the container log. Recreate the container to apply a change
+(`docker compose up -d`).
+
 ## CORS
 
 Add the Moodle origin to `VEKTRA_CORS_ORIGINS` in your vektra-stack `.env`:

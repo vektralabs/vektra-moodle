@@ -17,6 +17,15 @@ Convention (Keep a Changelog 1.1.0):
 
 ## [Unreleased]
 
+### Fixed
+
+- **Dev containers — curl security overrides survive a restart**: the Docker
+  entrypoint resets Moodle's curl allowed ports and blocked hosts on every
+  start, which cut Moodle off a Vektra API on another port or on a
+  192.168.0.0/16 address (Docker Desktop's `host.docker.internal`). The new
+  optional `MOODLE_CURL_ALLOWED_PORTS` and `MOODLE_CURL_BLOCKED_HOSTS`
+  variables set the values written at start; unset, the defaults are unchanged.
+
 ### Security
 
 - **Release zip content**: release zips are now built with `git archive` and the

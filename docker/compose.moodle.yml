@@ -51,6 +51,10 @@ services:
       ADMIN_PASS: ${ADMIN_PASS}
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       N8N_WS_TOKEN: "${N8N_WS_TOKEN:-}"
+      # Optional curl security overrides (comma-separated); unset keeps the
+      # entrypoint defaults. See docker/README.md > Connect to Vektra.
+      MOODLE_CURL_ALLOWED_PORTS: "${MOODLE_CURL_ALLOWED_PORTS:-}"
+      MOODLE_CURL_BLOCKED_HOSTS: "${MOODLE_CURL_BLOCKED_HOSTS:-}"
       ASSESS_WS_TOKEN: "${ASSESS_WS_TOKEN:-}"
       VEKTRA_DEV: "1"   # opt-in read by provision/assess_service_account.php (dev only)
     volumes:
