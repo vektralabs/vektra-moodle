@@ -76,6 +76,8 @@ $string['config_language'] = 'Lingua';
 $string['config_language_help'] = 'Sovrascrivere la lingua del widget (es. "en", "it"). Lascia vuoto per usare la lingua corrente di Moodle.';
 $string['config_welcome_message'] = 'Messaggio di benvenuto';
 $string['config_welcome_message_help'] = 'Saluto opzionale mostrato all\'apertura della chat. Lascia vuoto per il valore predefinito del widget.';
+$string['config_suggestions'] = 'Suggerimenti di studio';
+$string['config_suggestions_help'] = 'Se attivo, l\'assistente può suggerire cosa ripassare, in base ai quiz che lo studente ha già svolto in questo corso. Il blocco legge, come lo studente, solo le domande che lo studente può vedere ora come sbagliate o parzialmente sbagliate (secondo le opzioni di revisione del quiz), e invia a Vektra solo il nome del quiz e il testo della domanda: nessuna risposta, feedback, punteggio, voto o nome. Vektra non li conserva. Disattivato per impostazione predefinita.';
 $string['usedefault'] = 'Usa predefinito';
 
 // Impostazioni comportamentali per istanza (salvate sul backend Vektra, non in configdata).
@@ -112,4 +114,7 @@ $string['default_title'] = 'Assistente di {$a}';
 $string['invalidblockinstance'] = 'Istanza del blocco non valida per questo corso.';
 
 // Privacy.
-$string['privacy:metadata'] = 'Il blocco Assistente AI Vektra non memorizza dati personali. I token sono generati tramite l\'API Vektra esterna e conservati solo nella sessione PHP.';
+$string['privacy:metadata:vektra'] = 'Per mostrare l\'assistente, il blocco chiede al servizio esterno Vektra un token di accesso per l\'utente e il corso. Con i suggerimenti di studio attivi, invia a Vektra anche, per la durata della richiesta, il testo delle domande dei quiz che l\'utente può vedere di aver sbagliato o sbagliato in parte. In Moodle non viene salvato nulla, salvo il token e l\'ultimo suggerimento, tenuti nella sessione dell\'utente.';
+$string['privacy:metadata:vektra:questiontext'] = 'Con i suggerimenti di studio attivi: il testo, in testo semplice, di al massimo 10 domande dei quiz che l\'utente può vedere di aver sbagliato o sbagliato in parte. Vektra non lo conserva.';
+$string['privacy:metadata:vektra:quizname'] = 'Con i suggerimenti di studio attivi: il nome del quiz da cui proviene ogni domanda.';
+$string['privacy:metadata:vektra:username'] = 'Il nome utente, usato come soggetto del token di accesso.';

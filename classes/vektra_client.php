@@ -143,6 +143,60 @@ class vektra_client {
     }
 
     /**
+     * Ask Vektra for a study suggestion (FEAT-038).
+     *
+     * Calls POST /api/v1/learn/suggestions server to server. The plugin API key authenticates
+     * the call (only the server holds it, so a student cannot call the route with arbitrary
+     * text); the student's dashboard token, in X-Vektra-Learn-Token, scopes it to the token's
+     * course and namespace. The body carries only the language and the collected items (quiz
+     * name and question text). On a 200 with the expected shape returns the answer for the
+     * widget; on any other outcome returns null. The response body is never logged: a
+     * validation error may echo the items.
+     *
+     * @param string $token Student dashboard token (JWT).
+     * @param array{language: string, items: array} $body Request body.
+     * @param int $timeout Total cURL timeout in seconds (Vektra answers within 25 s).
+     * @return array{suggestion: string|null, sources: array, rating_ref: string|null, show_sources: bool}|null
+     */
+    public function request_suggestion(string $token, array $body, int $timeout = 30): ?array {
+        $curl = new \curl();
+        $curl->setopt([
+            'CURLOPT_TIMEOUT'        => $timeout,
+            'CURLOPT_CONNECTTIMEOUT' => min($timeout, 3),
+        ]);
+        $curl->setHeader([
+            'Content-Type: application/json',
+            'Accept: application/json',
+            'Authorization: Bearer ' . $this->apikey,
+            'X-Vektra-Learn-Token: ' . $token,
+        ]);
+
+        $response = $curl->post($this->apiurl . '/api/v1/learn/suggestions', json_encode($body));
+        $httpcode = $curl->get_info()['http_code'] ?? 0;
+        if ($httpcode !== 200) {
+            debugging("Vektra study suggestion failed: HTTP {$httpcode}", DEBUG_DEVELOPER);
+            return null;
+        }
+
+        $data = json_decode((string) $response, true);
+        if (!is_array($data) || !array_key_exists('suggestion', $data)) {
+            debugging('Vektra study suggestion: unexpected response shape', DEBUG_DEVELOPER);
+            return null;
+        }
+        $suggestion = $data['suggestion'];
+        if ($suggestion !== null && !is_string($suggestion)) {
+            return null;
+        }
+        $ratingref = $data['rating_ref'] ?? null;
+        return [
+            'suggestion'   => $suggestion,
+            'sources'      => is_array($data['sources'] ?? null) ? $data['sources'] : [],
+            'rating_ref'   => is_string($ratingref) ? $ratingref : null,
+            'show_sources' => ($data['show_sources'] ?? false) === true,
+        ];
+    }
+
+    /**
      * Details of the last generate_token() failure, for diagnostic display.
      *
      * The message is already redacted (no API keys, JWTs, or auth headers)

@@ -17,6 +17,22 @@ Convention (Keep a Changelog 1.1.0):
 
 ## [Unreleased]
 
+### Added
+
+- **Study suggestions** (FEAT-038): a per-block "Study suggestions" setting
+  (off by default). When on, the widget gets a `data-suggestion-url` and, on
+  first open, asks the new `suggestion.php` endpoint, which reads the student's
+  quiz results as the student under the quiz review options in force, keeps
+  only the questions the student can see were wrong or partly wrong (quiz name
+  and question text, at most 10), and asks Vektra
+  (`POST /api/v1/learn/suggestions`) server to server, authenticated with the
+  plugin API key and scoped by the student's dashboard token
+  (`X-Vektra-Learn-Token`). The answer is kept in the Moodle session (one request per
+  session and course); with no such question, or on any error, there is no
+  suggestion and no call. The privacy provider now declares the data sent to
+  Vektra (the username for the token, and the quiz names and question texts
+  with suggestions on).
+
 ### Fixed
 
 - **Dev containers — curl security overrides survive a restart**: the Docker

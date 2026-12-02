@@ -45,6 +45,7 @@ Branding and attribution are intentionally site-wide (no per-course override) to
    | Vektra namespace | Override the namespace included in the JWT token. Defaults to the course ID. Useful when multiple courses share materials, or when the course shortname contains characters not valid as a namespace. |
    | Theme / Language | Override the site-wide defaults for this course. |
    | Welcome message | Optional greeting shown when the chat opens. |
+   | Study suggestions | Off by default. When on, the tutor may suggest what to review based on the student's own quiz results (see [Study suggestions](#study-suggestions)). Requires a Vektra release with study suggestions enabled by the operator. |
 
    **Behavior (Vektra)** — requires Vektra RAG v0.5.0+
 
@@ -63,6 +64,27 @@ Branding and attribution are intentionally site-wide (no per-course override) to
 4. The widget appears as a floating chat button in the bottom-right corner
 5. All RAG queries are scoped to the student's course materials
 6. Source citation visibility and grounding behavior resolve server-side from the namespace config (set per-course in the form above)
+
+## Study suggestions
+
+With **Study suggestions** on, the first time a student opens the tutor in a page the widget asks
+`blocks/vektra/suggestion.php` (session and sesskey checked, `block/vektra:usechatbot`). The
+endpoint reads the student's quiz results **as the student**, inside Moodle:
+
+- only the student's own finished and graded attempts in that course, most recent first, in
+  quizzes visible to the student;
+- only questions the student can see, right now, were wrong or partly wrong: the quiz review
+  options for the attempt's current review period must show the attempt and "Whether correct";
+- from each question only the quiz name and the question text as plain text, at most 10
+  questions. Never the right answer, the feedback, the marks, the student's response or name.
+
+With no such question Vektra is not called. Otherwise the block calls
+`POST /api/v1/learn/suggestions` server to server, authenticated with the plugin API key and
+scoped by the student's dashboard token (`X-Vektra-Learn-Token`), and passes the answer (a short
+suggestion with sources, or none) to the widget. The answer is kept in the
+student's Moodle session, so Vektra is asked at most once per session and course. Any error or a
+timeout (30 s) means no suggestion; the student sees no error. Vektra stores neither the
+questions nor the suggestion.
 
 ## Capabilities
 
