@@ -113,6 +113,16 @@ class block_vektra_edit_form extends block_edit_form {
         );
         $mform->addHelpButton('config_welcome_message', 'config_welcome_message', 'block_vektra');
 
+        // Study suggestions (FEAT-038): stored locally in configdata, off by default.
+        $mform->addElement(
+            'advcheckbox',
+            'config_suggestions',
+            get_string('config_suggestions', 'block_vektra')
+        );
+        $mform->setType('config_suggestions', PARAM_BOOL);
+        $mform->setDefault('config_suggestions', 0);
+        $mform->addHelpButton('config_suggestions', 'config_suggestions', 'block_vektra');
+
         // Behavioral section: grounding_mode, show_sources_choice and
         // citations_choice are saved on the Vektra backend (PATCH), not in
         // Moodle configdata.

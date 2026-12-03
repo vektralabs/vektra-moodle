@@ -29,9 +29,6 @@
  * Block vektra class — injects the Vektra chatbot widget into course pages.
  */
 class block_vektra extends block_base {
-    /** @var int Safety margin in seconds to avoid serving about-to-expire tokens. */
-    private const TOKEN_EXPIRY_MARGIN_SECONDS = 300;
-
     /** @var array{httpcode: int, code: string, message: string}|null Details of the last token generation failure. */
     private ?array $lasttokenerror = null;
 
@@ -260,7 +257,9 @@ class block_vektra extends block_base {
         }
 
         // Inject widget script via Moodle's page API (renders in footer).
-        $widgeturl = rtrim($publicurl, '/') . '/static/learn/vektra-chat.js';
+        // Plugin version as query string busts browser/CDN caches on upgrade.
+        $pluginversion = get_config('block_vektra', 'version');
+        $widgeturl = rtrim($publicurl, '/') . '/static/learn/vektra-chat.js?v=' . $pluginversion;
 
         // Build token refresh URL with sesskey for CSRF protection.
         $refreshurl = new \moodle_url('/blocks/vektra/ajax.php', [
@@ -287,6 +286,18 @@ class block_vektra extends block_base {
         }
         if (!empty($language)) {
             $attributes['data-language'] = $language;
+        }
+
+        // Study suggestions (FEAT-038): only when the teacher turned them on for this block.
+        // The widget POSTs here once, on first open; the endpoint reads the results as the
+        // student and calls Vektra server to server.
+        if (\block_vektra\local\suggestion_service::enabled($this->config)) {
+            $suggestionurl = new \moodle_url('/blocks/vektra/suggestion.php', [
+                'id'       => $this->instance->id,
+                'courseid' => $course->id,
+                'sesskey'  => sesskey(),
+            ]);
+            $attributes['data-suggestion-url'] = $suggestionurl->out(false);
         }
 
         // Plugin-global visual brand (no per-course override by design).
@@ -333,9 +344,6 @@ class block_vektra extends block_base {
     /**
      * Return a cached token from the user session, or generate a new one.
      *
-     * Tokens are cached per student+course using the server-provided expiry,
-     * with a 5-minute safety margin to avoid serving about-to-expire tokens.
-     *
      * @param string $username Moodle username.
      * @param string $courseid Vektra course identifier.
      * @param string $apiurl Vektra API base URL.
@@ -350,36 +358,11 @@ class block_vektra extends block_base {
         string $apikey,
         ?string $namespace = null,
     ): ?string {
-        global $SESSION;
-
-        $cachekey = 'block_vektra_' . sha1(
-            $apiurl . '|' . hash('sha256', $apikey) . '|' . $username . '|' . $courseid
-            . '|' . ($namespace ?? '')
-        );
-
-        // Check session cache: token + expiry timestamp.
-        if (
-            isset($SESSION->{$cachekey}) &&
-            is_array($SESSION->{$cachekey}) &&
-            isset($SESSION->{$cachekey}['expires_at'], $SESSION->{$cachekey}['token']) &&
-            $SESSION->{$cachekey}['expires_at'] > time() + self::TOKEN_EXPIRY_MARGIN_SECONDS
-        ) {
-            return $SESSION->{$cachekey}['token'];
-        }
-
-        // Generate a fresh token.
         $client = new \block_vektra\vektra_client($apiurl, $apikey);
-        $result = $client->generate_token($username, $courseid, $namespace);
-
-        if ($result !== null) {
-            $SESSION->{$cachekey} = [
-                'token'      => $result['token'],
-                'expires_at' => $result['expires_at'],
-            ];
-            return $result['token'];
+        $token = \block_vektra\local\token_cache::get($client, $apiurl, $apikey, $username, $courseid, $namespace);
+        if ($token === null) {
+            $this->lasttokenerror = $client->get_last_token_error();
         }
-
-        $this->lasttokenerror = $client->get_last_token_error();
-        return null;
+        return $token;
     }
 }

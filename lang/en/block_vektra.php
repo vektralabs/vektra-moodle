@@ -76,6 +76,8 @@ $string['config_language'] = 'Language';
 $string['config_language_help'] = 'Override the widget language (e.g., "en", "it"). Leave empty to use the current Moodle language.';
 $string['config_welcome_message'] = 'Welcome message';
 $string['config_welcome_message_help'] = 'Optional greeting shown when the chat opens. Leave empty for the widget default.';
+$string['config_suggestions'] = 'Study suggestions';
+$string['config_suggestions_help'] = 'When on, the assistant may suggest what to review, based on the quizzes the student has already taken in this course. The block reads, as the student, only the questions the student can currently see were wrong or partly wrong (under the quiz review options), and sends Vektra the quiz name and the question text only: no answers, feedback, marks, grades or names. Vektra does not store them. Off by default.';
 $string['usedefault'] = 'Use default';
 
 // Behavioral instance settings (saved to Vektra backend, not Moodle configdata).
@@ -111,5 +113,11 @@ $string['default_title'] = 'Assistant for {$a}';
 // Errors.
 $string['invalidblockinstance'] = 'Invalid block instance for this course.';
 
+// Caches.
+$string['cachedef_suggestions'] = 'Study suggestion answers, kept for the user session';
+
 // Privacy.
-$string['privacy:metadata'] = 'The Vektra AI Assistant block does not store any personal data. Tokens are generated via the external Vektra API and cached only in the PHP session.';
+$string['privacy:metadata:vektra'] = 'To show the assistant, the block asks the external Vektra service for an access token for the user and course. With study suggestions on, it also sends Vektra, for the duration of the request, the text of the quiz questions the user can see they got wrong or partly wrong. Nothing is stored in Moodle except the token, kept in the user session, and the last suggestion, kept in the Moodle cache for the session (at most one day).';
+$string['privacy:metadata:vektra:questiontext'] = 'With study suggestions on: the text of up to 10 quiz questions the user can see they got wrong or partly wrong, as plain text. Not stored by Vektra.';
+$string['privacy:metadata:vektra:quizname'] = 'With study suggestions on: the name of the quiz each question comes from.';
+$string['privacy:metadata:vektra:username'] = 'The username, used as the subject of the access token.';
