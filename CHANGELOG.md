@@ -17,6 +17,15 @@ Convention (Keep a Changelog 1.1.0):
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-03
+
+Study suggestions, Moodle 5.2 support and n8n ingestion improvements.
+Study suggestions (FEAT-038) need a vektra-stack release later than v0.8.0
+(currently its develop branch) with study suggestions enabled by the
+operator; against an older Vektra, or with the feature off, the lightbulb
+simply does not appear and the student sees no error. The setting is off by
+default on every block.
+
 ### Added
 
 - **Study suggestions** (FEAT-038): a per-block "Study suggestions" setting
