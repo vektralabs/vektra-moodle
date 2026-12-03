@@ -17,9 +17,10 @@
 /**
  * Privacy subsystem implementation for block_vektra.
  *
- * This plugin does not store any personal data in Moodle. Tokens are
- * generated server-side via the Vektra API and cached only in the
- * PHP session (not persisted to database).
+ * The plugin stores no personal data in the Moodle database. It sends data to the external
+ * Vektra service: the username (subject of the widget access token) and, with study
+ * suggestions on (FEAT-038), the name and text of the quiz questions the user can see they got
+ * wrong. The token and the last suggestion are kept only in the PHP session.
  *
  * @package    block_vektra
  * @copyright  2026 VektraLabs
@@ -28,16 +29,81 @@
 
 namespace block_vektra\privacy;
 
+use core_privacy\local\metadata\collection;
+use core_privacy\local\request\approved_contextlist;
+use core_privacy\local\request\approved_userlist;
+use core_privacy\local\request\contextlist;
+use core_privacy\local\request\userlist;
+
 /**
- * Privacy provider — declares that this plugin does not store user data.
+ * Privacy provider: declares the data sent to Vektra; nothing is stored in Moodle to export or delete.
  */
-class provider implements \core_privacy\local\metadata\null_provider {
+class provider implements
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider {
     /**
-     * Returns the reason this plugin collects no data.
+     * Describe the data sent to the external Vektra service.
      *
-     * @return string The language string identifier for the reason.
+     * @param collection $collection The collection to add metadata to.
+     * @return collection The updated collection.
      */
-    public static function get_reason(): string {
-        return 'privacy:metadata';
+    public static function get_metadata(collection $collection): collection {
+        $collection->add_external_location_link('vektra', [
+            'username'     => 'privacy:metadata:vektra:username',
+            'quizname'     => 'privacy:metadata:vektra:quizname',
+            'questiontext' => 'privacy:metadata:vektra:questiontext',
+        ], 'privacy:metadata:vektra');
+        return $collection;
+    }
+
+    /**
+     * No context holds data of this plugin.
+     *
+     * @param int $userid The user.
+     * @return contextlist An empty list.
+     */
+    public static function get_contexts_for_userid(int $userid): contextlist {
+        return new contextlist();
+    }
+
+    /**
+     * No user has data of this plugin in any context.
+     *
+     * @param userlist $userlist The userlist to fill (left empty).
+     */
+    public static function get_users_in_context(userlist $userlist) {
+    }
+
+    /**
+     * Nothing to export.
+     *
+     * @param approved_contextlist $contextlist The approved contexts.
+     */
+    public static function export_user_data(approved_contextlist $contextlist) {
+    }
+
+    /**
+     * Nothing to delete.
+     *
+     * @param \context $context The context.
+     */
+    public static function delete_data_for_all_users_in_context(\context $context) {
+    }
+
+    /**
+     * Nothing to delete.
+     *
+     * @param approved_contextlist $contextlist The approved contexts.
+     */
+    public static function delete_data_for_user(approved_contextlist $contextlist) {
+    }
+
+    /**
+     * Nothing to delete.
+     *
+     * @param approved_userlist $userlist The approved users.
+     */
+    public static function delete_data_for_users(approved_userlist $userlist) {
     }
 }
