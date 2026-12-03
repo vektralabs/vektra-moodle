@@ -29,7 +29,7 @@ fi
 # Allowlist (first layer): the zip may contain ONLY the expected plugin surface. Anything new and
 # unanticipated (deploy.sh, secrets.yml, backup.sql, *.tfstate, ...) fails closed; extend the lists
 # deliberately when the plugin genuinely grows a new top-level file or directory.
-top_files='version\.php|block_vektra\.php|ajax\.php|edit_form\.php|settings\.php|lib\.php|styles\.css|README\.md|LICENSE|CHANGELOG\.md|CONTRIBUTING\.md'
+top_files='version\.php|block_vektra\.php|ajax\.php|suggestion\.php|edit_form\.php|settings\.php|lib\.php|styles\.css|README\.md|LICENSE|CHANGELOG\.md|CONTRIBUTING\.md'
 top_dirs='classes|db|lang|tests|amd|pix|templates'
 # Inside the allowed directories only plugin source/asset file types are accepted.
 file_ext='php|js|map|css|mustache|png|svg|gif|jpg|jpeg|feature|md|txt|xml'
