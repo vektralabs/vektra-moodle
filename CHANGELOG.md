@@ -27,9 +27,11 @@ Convention (Keep a Changelog 1.1.0):
   and question text, at most 10), and asks Vektra
   (`POST /api/v1/learn/suggestions`) server to server, authenticated with the
   plugin API key and scoped by the student's dashboard token
-  (`X-Vektra-Learn-Token`). The answer is kept in the Moodle session (one request per
-  session and course); with no such question, or on any error, there is no
-  suggestion and no call. The privacy provider now declares the data sent to
+  (`X-Vektra-Learn-Token`). The answer is kept for the Moodle session (one request per
+  session and course), in an application cache so that the session lock is
+  released while Vektra answers. With no such question there is no call and no
+  suggestion; when the call fails or times out there is no suggestion, and it is
+  not retried in that session. The privacy provider now declares the data sent to
   Vektra (the username for the token, and the quiz names and question texts
   with suggestions on).
 
