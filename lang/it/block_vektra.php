@@ -113,8 +113,11 @@ $string['default_title'] = 'Assistente di {$a}';
 // Errors.
 $string['invalidblockinstance'] = 'Istanza del blocco non valida per questo corso.';
 
+// Caches.
+$string['cachedef_suggestions'] = 'Risposte dei suggerimenti di studio, tenute per la sessione dell\'utente';
+
 // Privacy.
-$string['privacy:metadata:vektra'] = 'Per mostrare l\'assistente, il blocco chiede al servizio esterno Vektra un token di accesso per l\'utente e il corso. Con i suggerimenti di studio attivi, invia a Vektra anche, per la durata della richiesta, il testo delle domande dei quiz che l\'utente può vedere di aver sbagliato o sbagliato in parte. In Moodle non viene salvato nulla, salvo il token e l\'ultimo suggerimento, tenuti nella sessione dell\'utente.';
+$string['privacy:metadata:vektra'] = 'Per mostrare l\'assistente, il blocco chiede al servizio esterno Vektra un token di accesso per l\'utente e il corso. Con i suggerimenti di studio attivi, invia a Vektra anche, per la durata della richiesta, il testo delle domande dei quiz che l\'utente può vedere di aver sbagliato o sbagliato in parte. In Moodle non viene salvato nulla, salvo il token, tenuto nella sessione dell\'utente, e l\'ultimo suggerimento, tenuto nella cache di Moodle per la sessione (al massimo un giorno).';
 $string['privacy:metadata:vektra:questiontext'] = 'Con i suggerimenti di studio attivi: il testo, in testo semplice, di al massimo 10 domande dei quiz che l\'utente può vedere di aver sbagliato o sbagliato in parte. Vektra non lo conserva.';
 $string['privacy:metadata:vektra:quizname'] = 'Con i suggerimenti di studio attivi: il nome del quiz da cui proviene ogni domanda.';
 $string['privacy:metadata:vektra:username'] = 'Il nome utente, usato come soggetto del token di accesso.';

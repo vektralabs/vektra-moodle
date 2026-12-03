@@ -38,6 +38,9 @@ final class suggestion_service_test extends \advanced_testcase {
     /** @var int Calls made to the token provider. */
     private int $tokencalls = 0;
 
+    /** @var string[] Order of events: "release" (session lock released) and "request". */
+    private array $events = [];
+
     /**
      * A client that records the suggestion requests instead of calling Vektra.
      *
@@ -60,6 +63,8 @@ final class suggestion_service_test extends \advanced_testcase {
             public function __construct(?array $answer) {
                 parent::__construct('https://vektra.invalid', 'unused');
                 $this->answer = $answer;
+                $this->onrequest = static function (): void {
+                };
             }
 
             /**
@@ -72,8 +77,12 @@ final class suggestion_service_test extends \advanced_testcase {
              */
             public function request_suggestion(string $token, array $body, int $timeout = 30): ?array {
                 $this->calls[] = [$token, $body];
+                ($this->onrequest)();
                 return $this->answer;
             }
+
+            /** @var callable Called on each request. */
+            public $onrequest;
         };
     }
 
@@ -84,10 +93,20 @@ final class suggestion_service_test extends \advanced_testcase {
      * @return suggestion_service
      */
     private function service(vektra_client $client): suggestion_service {
-        return new suggestion_service($client, function () {
-            $this->tokencalls++;
-            return 'student.jwt.token';
-        });
+        $client->onrequest = function (): void {
+            $this->events[] = 'request';
+        };
+        return new suggestion_service(
+            $client,
+            function () {
+                $this->tokencalls++;
+                return 'student.jwt.token';
+            },
+            null,
+            function (): void {
+                $this->events[] = 'release';
+            }
+        );
     }
 
     /**
@@ -117,6 +136,7 @@ final class suggestion_service_test extends \advanced_testcase {
         }
         $this->assertSame([], $client->calls);
         $this->assertSame(0, $this->tokencalls);
+        $this->assertSame([], $this->events);
     }
 
     public function test_no_wrong_question_makes_no_call(): void {
@@ -170,6 +190,48 @@ final class suggestion_service_test extends \advanced_testcase {
         $this->assertCount(1, $client->calls);
     }
 
+    public function test_session_lock_is_released_before_the_request_only(): void {
+        $this->resetAfterTest();
+        [$course] = $this->course_with_wrong_answer();
+        $client = $this->client(self::ANSWER);
+        $config = (object) ['suggestions' => 1];
+
+        $this->service($client)->get($course->id, $config, 'it');
+        $this->service($client)->get($course->id, $config, 'it');
+
+        $this->assertSame(['release', 'request'], $this->events);
+    }
+
+    public function test_answer_in_another_language_is_not_asked_again(): void {
+        $this->resetAfterTest();
+        [$course] = $this->course_with_wrong_answer();
+        $client = $this->client(self::ANSWER);
+        $config = (object) ['suggestions' => 1];
+
+        $this->assertSame(self::ANSWER, $this->service($client)->get($course->id, $config, 'it'));
+        $this->assertSame(['suggestion' => null], $this->service($client)->get($course->id, $config, 'en'));
+        $this->assertSame(self::ANSWER, $this->service($client)->get($course->id, $config, 'it_wp'));
+        $this->assertCount(1, $client->calls);
+    }
+
+    public function test_pending_request_stops_a_second_one_until_it_expires(): void {
+        global $USER;
+        $this->resetAfterTest();
+        [$course] = $this->course_with_wrong_answer();
+        $client = $this->client(self::ANSWER);
+        $config = (object) ['suggestions' => 1];
+        $cache = \cache::make('block_vektra', 'suggestions');
+        $key = sha1(session_id() . '|' . $USER->id . '|' . $course->id);
+
+        $cache->set($key, ['pending' => time()]);
+        $this->assertSame(['suggestion' => null], $this->service($client)->get($course->id, $config, 'it'));
+        $this->assertSame([], $client->calls);
+
+        $cache->set($key, ['pending' => time() - 61]);
+        $this->assertSame(self::ANSWER, $this->service($client)->get($course->id, $config, 'it'));
+        $this->assertCount(1, $client->calls);
+    }
+
     public function test_failure_gives_null_and_is_not_retried_in_the_session(): void {
         $this->resetAfterTest();
         [$course] = $this->course_with_wrong_answer();
@@ -185,10 +247,13 @@ final class suggestion_service_test extends \advanced_testcase {
         $this->resetAfterTest();
         [$course] = $this->course_with_wrong_answer();
         $client = $this->client(self::ANSWER);
-        $service = new suggestion_service($client, fn() => null);
+        $service = new suggestion_service($client, fn() => null, null, function (): void {
+            $this->events[] = 'release';
+        });
 
         $this->assertSame(['suggestion' => null], $service->get($course->id, (object) ['suggestions' => 1], 'it'));
         $this->assertSame([], $client->calls);
+        $this->assertSame([], $this->events);
     }
 
     public function test_language_is_it_or_en(): void {

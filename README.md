@@ -81,8 +81,9 @@ endpoint reads the student's quiz results **as the student**, inside Moodle:
 With no such question Vektra is not called. Otherwise the block calls
 `POST /api/v1/learn/suggestions` server to server, authenticated with the plugin API key and
 scoped by the student's dashboard token (`X-Vektra-Learn-Token`), and passes the answer (a short
-suggestion with sources, or none) to the widget. The answer is kept in the
-student's Moodle session, so Vektra is asked at most once per session and course. Any error or a
+suggestion with sources, or none) to the widget. The answer is kept for the
+student's Moodle session (in an application cache, so the session lock is released while Vektra
+answers), so Vektra is asked at most once per session and course. Any error or a
 timeout (30 s) means no suggestion; the student sees no error. Vektra stores neither the
 questions nor the suggestion.
 

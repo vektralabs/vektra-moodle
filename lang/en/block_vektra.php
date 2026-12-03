@@ -113,8 +113,11 @@ $string['default_title'] = 'Assistant for {$a}';
 // Errors.
 $string['invalidblockinstance'] = 'Invalid block instance for this course.';
 
+// Caches.
+$string['cachedef_suggestions'] = 'Study suggestion answers, kept for the user session';
+
 // Privacy.
-$string['privacy:metadata:vektra'] = 'To show the assistant, the block asks the external Vektra service for an access token for the user and course. With study suggestions on, it also sends Vektra, for the duration of the request, the text of the quiz questions the user can see they got wrong or partly wrong. Nothing is stored in Moodle except the token and the last suggestion, kept in the user session.';
+$string['privacy:metadata:vektra'] = 'To show the assistant, the block asks the external Vektra service for an access token for the user and course. With study suggestions on, it also sends Vektra, for the duration of the request, the text of the quiz questions the user can see they got wrong or partly wrong. Nothing is stored in Moodle except the token, kept in the user session, and the last suggestion, kept in the Moodle cache for the session (at most one day).';
 $string['privacy:metadata:vektra:questiontext'] = 'With study suggestions on: the text of up to 10 quiz questions the user can see they got wrong or partly wrong, as plain text. Not stored by Vektra.';
 $string['privacy:metadata:vektra:quizname'] = 'With study suggestions on: the name of the quiz each question comes from.';
 $string['privacy:metadata:vektra:username'] = 'The username, used as the subject of the access token.';

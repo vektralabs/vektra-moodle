@@ -31,12 +31,17 @@ use block_vektra\vektra_client;
  *
  * With the block setting off, or with no visibly wrong question, Vektra is not called. Otherwise
  * the collected items go to Vektra server to server (API key, student dashboard token), and the
- * answer is kept in the user's session, so Vektra is asked at most once per Moodle session and
- * course (NFR-024). Any failure gives `{"suggestion": null}`: the student never sees an error.
+ * answer is kept for the user's Moodle session, so Vektra is asked at most once per session and
+ * course (NFR-024). A failed request gives `{"suggestion": null}` and is not retried in the session:
+ * the student never sees an error.
+ *
+ * The request can take up to 30 seconds, so the session lock is released before it (the
+ * `$release` callable) and the answer is kept in an application cache keyed by session, user and
+ * course instead of `$SESSION`, which can no longer be written once the session is closed.
  */
 class suggestion_service {
-    /** @var string Prefix of the $SESSION key holding the answer for a course. */
-    private const SESSION_PREFIX = 'block_vektra_suggestion_';
+    /** @var int Seconds during which an unanswered request stops a second one (other tab, reload). */
+    private const PENDING_TTL = 60;
 
     /** @var vektra_client Client for the Vektra API. */
     private vektra_client $client;
@@ -44,15 +49,31 @@ class suggestion_service {
     /** @var callable(): ?string Returns the student's dashboard token, or null. */
     private $tokenprovider;
 
+    /** @var \cache Where answers are kept for the session. */
+    private \cache $cache;
+
+    /** @var callable(): void Releases the session lock before the request to Vektra. */
+    private $release;
+
     /**
      * Constructor.
      *
      * @param vektra_client $client Client for the Vektra API.
      * @param callable $tokenprovider Returns the student's dashboard token, or null on failure.
+     * @param \cache|null $cache Answer cache (default: the plugin's `suggestions` cache).
+     * @param callable|null $release Called once, right before the request to Vektra (default: nothing).
      */
-    public function __construct(vektra_client $client, callable $tokenprovider) {
+    public function __construct(
+        vektra_client $client,
+        callable $tokenprovider,
+        ?\cache $cache = null,
+        ?callable $release = null
+    ) {
         $this->client = $client;
         $this->tokenprovider = $tokenprovider;
+        $this->cache = $cache ?? \cache::make('block_vektra', 'suggestions');
+        $this->release = $release ?? static function (): void {
+        };
     }
 
     /**
@@ -64,15 +85,19 @@ class suggestion_service {
      * @return array{suggestion: string|null, sources?: array, rating_ref?: string|null, show_sources?: bool}
      */
     public function get(int $courseid, ?object $config, string $language): array {
-        global $SESSION;
-
         if (!self::enabled($config)) {
             return self::none();
         }
 
-        $key = self::SESSION_PREFIX . $courseid;
-        if (isset($SESSION->{$key}) && is_array($SESSION->{$key})) {
-            return $SESSION->{$key};
+        $language = self::language($language);
+        $key = self::key($courseid);
+        $entry = $this->cache->get($key);
+        if (is_array($entry) && isset($entry['answer']) && is_array($entry['answer'])) {
+            // One request per session: a suggestion in another language is not asked again.
+            return ($entry['language'] ?? null) === $language ? $entry['answer'] : self::none();
+        }
+        if (is_array($entry) && isset($entry['pending']) && time() - (int) $entry['pending'] < self::PENDING_TTL) {
+            return self::none();
         }
 
         try {
@@ -91,13 +116,26 @@ class suggestion_service {
             return self::none();
         }
 
+        $this->cache->set($key, ['pending' => time()]);
+        ($this->release)();
         $answer = $this->client->request_suggestion($token, [
-            'language' => self::language($language),
+            'language' => $language,
             'items'    => $items,
         ]);
         $answer ??= self::none();
-        $SESSION->{$key} = $answer;
+        $this->cache->set($key, ['language' => $language, 'answer' => $answer]);
         return $answer;
+    }
+
+    /**
+     * Cache key for the current session, user and course.
+     *
+     * @param int $courseid Moodle course id.
+     * @return string
+     */
+    private static function key(int $courseid): string {
+        global $USER;
+        return sha1(session_id() . '|' . $USER->id . '|' . $courseid);
     }
 
     /**

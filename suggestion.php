@@ -74,7 +74,10 @@ $language = !empty($config?->language) ? (string) $config->language : current_la
 $client = new \block_vektra\vektra_client($apiurl, $apikey);
 $service = new \block_vektra\local\suggestion_service(
     $client,
-    fn() => \block_vektra\local\token_cache::get($client, $apiurl, $apikey, $USER->username, $vektracourse, $namespace)
+    fn() => \block_vektra\local\token_cache::get($client, $apiurl, $apikey, $USER->username, $vektracourse, $namespace),
+    null,
+    // The request to Vektra can take up to 30 s: do not hold the student's other pages meanwhile.
+    fn() => \core\session\manager::write_close()
 );
 
 echo json_encode($service->get($courseid, $config, $language));
