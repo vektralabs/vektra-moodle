@@ -17,6 +17,18 @@ Convention (Keep a Changelog 1.1.0):
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-04
+
+Study suggestions recover from a transient Vektra or model outage within
+the session.
+
+### Changed
+
+- **Study suggestions**: an answer with no suggestion (Vektra had none, or the
+  request failed or timed out) is now kept for 10 minutes instead of the whole
+  session; after that Vektra may be asked again. A suggestion is still kept for
+  the session, and an open request still stops a second one for 60 seconds.
+
 ## [0.7.0] - 2026-12-03
 
 Study suggestions, Moodle 5.2 support and n8n ingestion improvements.
