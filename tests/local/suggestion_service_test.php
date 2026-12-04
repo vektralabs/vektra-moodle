@@ -232,7 +232,7 @@ final class suggestion_service_test extends \advanced_testcase {
         $this->assertCount(1, $client->calls);
     }
 
-    public function test_failure_gives_null_and_is_not_retried_in_the_session(): void {
+    public function test_failure_gives_null_and_is_not_retried_for_ten_minutes(): void {
         $this->resetAfterTest();
         [$course] = $this->course_with_wrong_answer();
         $client = $this->client(null);
@@ -240,6 +240,41 @@ final class suggestion_service_test extends \advanced_testcase {
 
         $this->assertSame(['suggestion' => null], $this->service($client)->get($course->id, $config, 'en'));
         $this->assertSame(['suggestion' => null], $this->service($client)->get($course->id, $config, 'en'));
+        $this->assertSame(['suggestion' => null], $this->service($client)->get($course->id, $config, 'it'));
+        $this->assertCount(1, $client->calls);
+    }
+
+    public function test_answer_with_no_suggestion_is_asked_again_after_ten_minutes(): void {
+        global $USER;
+        $this->resetAfterTest();
+        [$course] = $this->course_with_wrong_answer();
+        $client = $this->client(['suggestion' => null]);
+        $config = (object) ['suggestions' => 1];
+        $cache = \cache::make('block_vektra', 'suggestions');
+        $key = sha1(session_id() . '|' . $USER->id . '|' . $course->id);
+
+        $this->assertSame(['suggestion' => null], $this->service($client)->get($course->id, $config, 'it'));
+        $cache->set($key, ['language' => 'it', 'answer' => ['suggestion' => null], 'time' => time() - 599]);
+        $this->assertSame(['suggestion' => null], $this->service($client)->get($course->id, $config, 'it'));
+        $this->assertCount(1, $client->calls);
+
+        $cache->set($key, ['language' => 'it', 'answer' => ['suggestion' => null], 'time' => time() - 601]);
+        $this->assertSame(['suggestion' => null], $this->service($client)->get($course->id, $config, 'it'));
+        $this->assertCount(2, $client->calls);
+    }
+
+    public function test_suggestion_is_kept_after_ten_minutes(): void {
+        global $USER;
+        $this->resetAfterTest();
+        [$course] = $this->course_with_wrong_answer();
+        $client = $this->client(self::ANSWER);
+        $config = (object) ['suggestions' => 1];
+        $cache = \cache::make('block_vektra', 'suggestions');
+        $key = sha1(session_id() . '|' . $USER->id . '|' . $course->id);
+
+        $this->service($client)->get($course->id, $config, 'it');
+        $cache->set($key, ['language' => 'it', 'answer' => self::ANSWER, 'time' => time() - 3600]);
+        $this->assertSame(self::ANSWER, $this->service($client)->get($course->id, $config, 'it'));
         $this->assertCount(1, $client->calls);
     }
 
