@@ -254,11 +254,11 @@ final class suggestion_service_test extends \advanced_testcase {
         $key = sha1(session_id() . '|' . $USER->id . '|' . $course->id);
 
         $this->assertSame(['suggestion' => null], $this->service($client)->get($course->id, $config, 'it'));
-        $cache->set($key, ['language' => 'it', 'answer' => ['suggestion' => null], 'time' => time() - 599]);
+        $cache->set($key, ['language' => 'it', 'answer' => ['suggestion' => null], 'time' => time() - 590]);
         $this->assertSame(['suggestion' => null], $this->service($client)->get($course->id, $config, 'it'));
         $this->assertCount(1, $client->calls);
 
-        $cache->set($key, ['language' => 'it', 'answer' => ['suggestion' => null], 'time' => time() - 601]);
+        $cache->set($key, ['language' => 'it', 'answer' => ['suggestion' => null], 'time' => time() - 610]);
         $this->assertSame(['suggestion' => null], $this->service($client)->get($course->id, $config, 'it'));
         $this->assertCount(2, $client->calls);
     }
