@@ -32,8 +32,8 @@ use block_vektra\vektra_client;
  * With the block setting off, or with no visibly wrong question, Vektra is not called. Otherwise
  * the collected items go to Vektra server to server (API key, student dashboard token), and the
  * answer is kept for the user's Moodle session, so Vektra is asked at most once per session and
- * course (NFR-024). A failed request gives `{"suggestion": null}` and is not retried in the session:
- * the student never sees an error.
+ * course (NFR-024). An answer with no suggestion (Vektra had none, or the request failed) is kept
+ * for 10 minutes only, then Vektra may be asked again. The student never sees an error.
  *
  * The request can take up to 30 seconds, so the session lock is released before it (the
  * `$release` callable) and the answer is kept in an application cache keyed by session, user and
@@ -42,6 +42,9 @@ use block_vektra\vektra_client;
 class suggestion_service {
     /** @var int Seconds during which an unanswered request stops a second one (other tab, reload). */
     private const PENDING_TTL = 60;
+
+    /** @var int Seconds an answer with no suggestion is kept before Vektra may be asked again. */
+    private const NONE_TTL = 600;
 
     /** @var vektra_client Client for the Vektra API. */
     private vektra_client $client;
@@ -93,8 +96,13 @@ class suggestion_service {
         $key = self::key($courseid);
         $entry = $this->cache->get($key);
         if (is_array($entry) && isset($entry['answer']) && is_array($entry['answer'])) {
-            // One request per session: a suggestion in another language is not asked again.
-            return ($entry['language'] ?? null) === $language ? $entry['answer'] : self::none();
+            if (($entry['answer']['suggestion'] ?? null) !== null) {
+                // One request per session: a suggestion in another language is not asked again.
+                return ($entry['language'] ?? null) === $language ? $entry['answer'] : self::none();
+            }
+            if (time() - (int) ($entry['time'] ?? 0) < self::NONE_TTL) {
+                return self::none();
+            }
         }
         if (is_array($entry) && isset($entry['pending']) && time() - (int) $entry['pending'] < self::PENDING_TTL) {
             return self::none();
@@ -123,7 +131,7 @@ class suggestion_service {
             'items'    => $items,
         ]);
         $answer ??= self::none();
-        $this->cache->set($key, ['language' => $language, 'answer' => $answer]);
+        $this->cache->set($key, ['language' => $language, 'answer' => $answer, 'time' => time()]);
         return $answer;
     }
 
