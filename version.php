@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'block_vektra';
-$plugin->version   = 2026120301;
+$plugin->version   = 2026120400;
 $plugin->requires  = 2023100900; // Moodle 4.3.
 $plugin->supported = [403, 502]; // Moodle 4.3 - 5.2.
 $plugin->maturity  = MATURITY_BETA;
-$plugin->release   = '0.7.0';
+$plugin->release   = '0.7.1';
