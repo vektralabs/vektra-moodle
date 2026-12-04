@@ -17,6 +17,11 @@ Convention (Keep a Changelog 1.1.0):
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-04
+
+Study suggestions recover from a transient Vektra or model outage within
+the session.
+
 ### Changed
 
 - **Study suggestions**: an answer with no suggestion (Vektra had none, or the
